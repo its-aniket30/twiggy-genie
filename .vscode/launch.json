@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name":"Twiggy Genie: Run and open browser","type":"debugpy","request":"launch","program":"${workspaceFolder}/run.py","cwd":"${workspaceFolder}","console":"integratedTerminal","justMyCode":true}
+  ]
+}

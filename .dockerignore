@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+**/__pycache__
+.env
+.env.*
+var
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.backup-*
+tests

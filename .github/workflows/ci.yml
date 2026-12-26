@@ -1,0 +1,36 @@
+name: Twiggy CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: node --check web/app.js
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Real MCP and end-to-end intents
+        run: |
+          export DATABASE_PATH="$RUNNER_TEMP/twiggy-ci.db"
+          export PORT=8000
+          export ENABLE_EVAL_TOKEN=true
+          export SIM_TIME_SCALE=0.4
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/twiggy.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"; cat "$RUNNER_TEMP/twiggy.log"' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          python scripts/security_test.py
+          python scripts/agent_test.py
+          python scripts/bonus_test.py
+          python scripts/browser_smoke.py
+          python scripts/evaluate.py --output "$RUNNER_TEMP/eval_results.json"
+          python -c "import json,os; s=json.load(open(os.environ['RUNNER_TEMP']+'/eval_results.json'))['summary']; assert s['constraint_violations']==0 and s['task_success']>=90,s"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: ${{ runner.temp }}/eval_results.json

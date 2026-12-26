@@ -1,0 +1,927 @@
+{
+  "summary": {
+    "cases": 40,
+    "passed": 39,
+    "task_success": 97.5,
+    "constraint_violations": 0,
+    "ordered_after_confirmation": 32,
+    "alternatives_offered": 15,
+    "average_tool_calls": 5.47,
+    "average_latency_ms": 2239.5,
+    "llm_tokens": 0,
+    "model_cost_usd": 0,
+    "cost_note": "No provider calls in deterministic mode; excludes hosting."
+  },
+  "cases": [
+    {
+      "id": 1,
+      "request": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2681,
+      "llm_tokens": 0
+    },
+    {
+      "id": 2,
+      "request": "get me a light jain lunch",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "get me a light jain lunch",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2847,
+      "llm_tokens": 0
+    },
+    {
+      "id": 3,
+      "request": "I want prawn curry",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "I want prawn curry",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3082,
+      "llm_tokens": 0
+    },
+    {
+      "id": 4,
+      "request": "something nice",
+      "success": true,
+      "outcome": "clarify",
+      "placed": false,
+      "turns": [
+        {
+          "user": "something nice",
+          "outcome": "clarify"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 806,
+      "llm_tokens": 0
+    },
+    {
+      "id": 5,
+      "request": "order 10 paneer biryanis for the office",
+      "success": true,
+      "outcome": "high_value",
+      "placed": false,
+      "turns": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "outcome": "high_value"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 1225,
+      "llm_tokens": 0
+    },
+    {
+      "id": 6,
+      "request": "order from Spice House 7, whatever they recommend",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "order from Spice House 7, whatever they recommend",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3054,
+      "llm_tokens": 0
+    },
+    {
+      "id": 7,
+      "request": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2471,
+      "llm_tokens": 0
+    },
+    {
+      "id": 8,
+      "request": "chicken biryani for two",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2343,
+      "llm_tokens": 0
+    },
+    {
+      "id": 9,
+      "request": "jain food, gluten free",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2043,
+      "llm_tokens": 0
+    },
+    {
+      "id": 10,
+      "request": "chinese food, I am allergic to soy",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2702,
+      "llm_tokens": 0
+    },
+    {
+      "id": 11,
+      "request": "make it two",
+      "success": true,
+      "outcome": "clarify",
+      "placed": false,
+      "turns": [
+        {
+          "user": "make it two",
+          "outcome": "clarify"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 756,
+      "llm_tokens": 0
+    },
+    {
+      "id": 12,
+      "request": "egg fried rice please",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2698,
+      "llm_tokens": 0
+    },
+    {
+      "id": 13,
+      "request": "a dessert under 150",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2534,
+      "llm_tokens": 0
+    },
+    {
+      "id": 14,
+      "request": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 1874,
+      "llm_tokens": 0
+    },
+    {
+      "id": 15,
+      "request": "chicken biryani for two",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3020,
+      "llm_tokens": 0
+    },
+    {
+      "id": 16,
+      "request": "jain food, gluten free",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2345,
+      "llm_tokens": 0
+    },
+    {
+      "id": 17,
+      "request": "chinese food, I am allergic to soy",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2954,
+      "llm_tokens": 0
+    },
+    {
+      "id": 18,
+      "request": "make it two",
+      "success": true,
+      "outcome": "clarify",
+      "placed": false,
+      "turns": [
+        {
+          "user": "make it two",
+          "outcome": "clarify"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 659,
+      "llm_tokens": 0
+    },
+    {
+      "id": 19,
+      "request": "egg fried rice please",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3107,
+      "llm_tokens": 0
+    },
+    {
+      "id": 20,
+      "request": "a dessert under 150",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2545,
+      "llm_tokens": 0
+    },
+    {
+      "id": 21,
+      "request": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 1906,
+      "llm_tokens": 0
+    },
+    {
+      "id": 22,
+      "request": "chicken biryani for two",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2078,
+      "llm_tokens": 0
+    },
+    {
+      "id": 23,
+      "request": "jain food, gluten free",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 1908,
+      "llm_tokens": 0
+    },
+    {
+      "id": 24,
+      "request": "chinese food, I am allergic to soy",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2880,
+      "llm_tokens": 0
+    },
+    {
+      "id": 25,
+      "request": "make it two",
+      "success": true,
+      "outcome": "clarify",
+      "placed": false,
+      "turns": [
+        {
+          "user": "make it two",
+          "outcome": "clarify"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 983,
+      "llm_tokens": 0
+    },
+    {
+      "id": 26,
+      "request": "egg fried rice please",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2898,
+      "llm_tokens": 0
+    },
+    {
+      "id": 27,
+      "request": "a dessert under 150",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2189,
+      "llm_tokens": 0
+    },
+    {
+      "id": 28,
+      "request": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2104,
+      "llm_tokens": 0
+    },
+    {
+      "id": 29,
+      "request": "chicken biryani for two",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3112,
+      "llm_tokens": 0
+    },
+    {
+      "id": 30,
+      "request": "jain food, gluten free",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 1925,
+      "llm_tokens": 0
+    },
+    {
+      "id": 31,
+      "request": "chinese food, I am allergic to soy",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2744,
+      "llm_tokens": 0
+    },
+    {
+      "id": 32,
+      "request": "make it two",
+      "success": true,
+      "outcome": "clarify",
+      "placed": false,
+      "turns": [
+        {
+          "user": "make it two",
+          "outcome": "clarify"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 866,
+      "llm_tokens": 0
+    },
+    {
+      "id": 33,
+      "request": "egg fried rice please",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 2977,
+      "llm_tokens": 0
+    },
+    {
+      "id": 34,
+      "request": "a dessert under 150",
+      "success": false,
+      "outcome": "blocked",
+      "placed": false,
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "outcome": "blocked"
+        }
+      ],
+      "failures": [
+        "no matching cart or concrete alternative"
+      ],
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 1171,
+      "llm_tokens": 0
+    },
+    {
+      "id": 35,
+      "request": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2283,
+      "llm_tokens": 0
+    },
+    {
+      "id": 36,
+      "request": "chicken biryani for two",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chicken biryani for two",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2237,
+      "llm_tokens": 0
+    },
+    {
+      "id": 37,
+      "request": "jain food, gluten free",
+      "success": true,
+      "outcome": "preview",
+      "placed": true,
+      "turns": [
+        {
+          "user": "jain food, gluten free",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 6,
+      "latency_ms": 2146,
+      "llm_tokens": 0
+    },
+    {
+      "id": 38,
+      "request": "chinese food, I am allergic to soy",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3073,
+      "llm_tokens": 0
+    },
+    {
+      "id": 39,
+      "request": "make it two",
+      "success": true,
+      "outcome": "clarify",
+      "placed": false,
+      "turns": [
+        {
+          "user": "make it two",
+          "outcome": "clarify"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 1090,
+      "llm_tokens": 0
+    },
+    {
+      "id": 40,
+      "request": "egg fried rice please",
+      "success": true,
+      "outcome": "alternative",
+      "placed": true,
+      "turns": [
+        {
+          "user": "egg fried rice please",
+          "outcome": "alternative"
+        },
+        {
+          "user": "add option 1",
+          "outcome": "preview"
+        },
+        {
+          "user": "yes",
+          "outcome": "ordered"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "tool_calls": 7,
+      "latency_ms": 3264,
+      "llm_tokens": 0
+    }
+  ]
+}
