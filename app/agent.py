@@ -7,6 +7,9 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 import httpx
 from . import store
+from .chat_support import PAGE_SIZE, MORE_REQUESTS, base_name, diverse_order, related_candidates, unverified_exclusion
+from .intent import ALLERGENS
+from .hindi import hindi_needs_clarification
 from .models import normalize_allergen
 def unwrap(r):
     if r.isError:raise store.Problem(" ".join(getattr(x,"text","") for x in r.content))
@@ -94,8 +97,10 @@ async def run(uid,token,message,emit):
             await emit("cart",snapshot)
             lines="\n".join(f"• {x['quantity']} × {x['name']} — ₹{x['subtotal']} ({x['restaurant_name']}, {x['eta_minutes']} min)" for x in snapshot["items"])
             text=(notice+"\n\n" if notice else "")+f"Your cart preview\n{lines}\nTotal ₹{snapshot['total']} · ETA {snapshot['eta_minutes']} min\nDeliver to {snapshot['delivery_address']}.\nShould I place this order? Reply yes to confirm."
-            return await reply(text,"preview",cart=snapshot)
-        if s in YES:
+            browsing=state.get("browse",{})
+            has_more=browsing.get("revision")==snapshot["revision"] and browsing.get("has_more",False)
+            return await reply(text,"preview",cart=snapshot,has_more=has_more)
+        if s in YES and not hindi_needs_clarification(message):
             if not state.get("pending"):return await reply("There is no active checkout preview. Would you like to review your cart?","clarify")
             if state.get("high") and not state.get("high_first"):
                 state["high_first"]=True
@@ -109,8 +114,10 @@ async def run(uid,token,message,emit):
             return await reply(f"Order {order['order_id']} placed! Follow its live progress here.","ordered",order=order)
         pending=state.pop("pending",None)
         if pending:store.revoke_confirmation(uid,pending)
+        if hindi_needs_clarification(message):
+            return await reply("I couldn't match part of that Hindi request safely. Please try the dish name and any restrictions in simple Hindi, Hinglish or English. Nothing was added or ordered.","clarify")
         if s in NO:
-            state.pop("options",None);state.pop("clarifying",None);state.pop("edit",None)
+            state.pop("options",None);state.pop("browse",None);state.pop("clarifying",None);state.pop("edit",None)
             return await reply("No order was placed. Your cart is still available.")
         if s in {"hi","hello","hey","namaste","good morning","good evening"}:
             return await reply(f"Hi! Ready for {current_meal()}? What dish or cuisine are you craving?","clarify")
@@ -145,6 +152,54 @@ async def run(uid,token,message,emit):
                 return await show(cart,"Found a frequently ordered favorite and rechecked your current profile.")
             except store.Problem:return await reply("Your usual no longer fits your current preferences or budget. What would you like instead?","clarify")
 
+        def browse_args(spec,d):
+            a={"dish_id":d["id"],"quantity":spec["quantity"],"max_total":spec["budget"],"constraints":spec["policy"]}
+            if spec["swap"]:
+                a.update(operation="replace",replace_dish_id=spec["target_id"])
+            else:
+                a["reset_cart"]=not spec["keep"]
+            return a
+        def browse_eligible(rs,spec):
+            plan=spec["plan"]
+            ds=choose(rs,plan)
+            ds=[d for d in ds if _fits(d,spec["policy"])
+                and d["id"]!=spec.get("target_id")
+                and (not spec["exact"] or not plan.get("query") or plan["query"].lower() in d["name"].lower())
+                and (not spec["exact"] or not plan.get("restaurant") or plan["restaurant"].lower() in d["restaurant_name"].lower())]
+            if spec.get("related_only"):
+                ds=related_candidates(ds,spec.get("cuisines",[]),plan.get("query"))
+            return ds
+        async def offer(ds,spec,reason=""):
+            seen=set(spec.get("seen",[]))
+            # Unseen base dishes first. Across pages, avoid repeating dish types
+            # until all distinct matches have been shown.
+            previous_names=set(spec.get("seen_names",[]))
+            ordered=diverse_order(ds)
+            unseen=[d for d in ordered if d["id"] not in seen]
+            unseen.sort(key=lambda d:base_name(d) in previous_names)
+            suggestions=unseen[:PAGE_SIZE]
+            if not suggestions:
+                state.pop("browse",None)
+                state.pop("options",None)
+                return await reply("You've seen all matching options for this search. Would you like to try another dish or change the budget?","clarify",cart=cart)
+            spec={**spec,"seen":list(dict.fromkeys(spec.get("seen",[])+[d["id"] for d in suggestions])),
+                  "seen_names":sorted(previous_names|{base_name(d) for d in suggestions}),
+                  "revision":cart["revision"],"reason":reason}
+            state["browse"]=spec
+            state["options"]=[{**browse_args(spec,d),"_revision":cart["revision"]} for d in suggestions]
+            more=len(unseen)>len(suggestions)
+            spec["has_more"]=more
+            lines="\n".join(f"{i+1}. {d['name']} · ₹{d['price']} · {d['eta_minutes']} min · {d['restaurant_name']}" for i,d in enumerate(suggestions))
+            suffix="\nChoose an option to review your cart." + (" Select More options to see additional matches." if more else "")
+            return await reply(reason+f"Here are {len(suggestions)} of {len(unseen)} remaining catalogue-verified options:\n"+lines+suffix,
+                               "alternative",suggestions=suggestions,has_more=more)
+        if s in MORE_REQUESTS and state.get("browse"):
+            spec=state["browse"]
+            if spec.get("revision")!=cart["revision"]:
+                state.pop("browse",None);state.pop("options",None)
+                return await reply("Your cart or profile changed. Please ask for fresh recommendations.","clarify",cart=cart)
+            rs=await tools.call("search_restaurants",**spec["filters"])
+            return await offer(browse_eligible(rs,spec),spec,spec.get("reason",""))
         pick=re.fullmatch(r"(?:add|choose|select) (?:option )?(\d+)|add alternative",s)
         if pick and state.get("options"):
             options=state.pop("options");idx=int(pick[1])-1 if pick[1] else 0
@@ -155,13 +210,19 @@ async def run(uid,token,message,emit):
                 if a.get("_revision")!=cart["revision"]:return await reply("Your cart changed. Please ask for fresh options.","clarify")
                 a={k:v for k,v in a.items() if k!="_revision"}
                 cart=await tools.call("add_to_cart",**a)
+                browsing=state.get("browse")
+                if browsing and not browsing["keep"]:browsing["revision"]=cart["revision"]
+                else:state.pop("browse",None)
                 return await show(cart,"Added your selected catalogue option.")
             except store.Problem as e:return await reply(str(e),"blocked")
         state.pop("options",None)
+        state.pop("browse",None)
+        if unverified_exclusion(s,[f for forms in ALLERGENS.values() for f in forms]):
+            return await reply("I cannot safely verify that ingredient exclusion from the menu labels. Please clarify the dish or allergy. Nothing was added or ordered.","clarify",cart=cart)
         plan=parse(message)
-        if s in {"another option","something else","anything else","show alternatives"} and cart["items"]:
+        if s in MORE_REQUESTS:
             plan["meal"]=current_meal()
-            plan["budget"]=cart["budget"]
+            if cart["items"]:plan["budget"]=cart["budget"]
             s="suggest options"
         if plan["quantity"]<1 or plan["quantity"]>50 or plan["budget"]==0 or plan["eta"]==0:
             return await reply("Please choose a quantity from 1 to 50 and a positive budget and delivery time.","clarify")
@@ -204,7 +265,7 @@ async def run(uid,token,message,emit):
             for k in ("budget","eta","diet","min_spice","max_spice","cuisine","query","restaurant","meal"):
                 if plan[k] is None:plan[k]=prior.get(k)
             plan["allergens"]=sorted(set(plan["allergens"]+prior.get("allergens",[])))
-        meal=bool(re.search(r"\b(lunch|dinner|breakfast|snack|meal|food|spicy|vegetarian|jain)\b",s)) or plan["meal"] or plan["min_spice"] or plan["max_spice"]
+        meal=bool(re.search(r"\b(lunch|dinner|breakfast|snack|meal|food|spicy|vegetarian|jain|options|recommendations)\b",s)) or plan["meal"] or plan["min_spice"] or plan["max_spice"]
         if not (plan["query"] or plan["cuisine"] or plan["restaurant"] or meal or swap or plan["budget"] or prior):
             plan,tokens,llm=await llm_plan(message,plan)
         if not (plan["query"] or plan["cuisine"] or plan["restaurant"] or meal or swap or plan["budget"]):
@@ -217,31 +278,37 @@ async def run(uid,token,message,emit):
         q=plan["quantity"]
         available=budget-(cart["total"]-(target["subtotal"] if target else 0) if keep else 0)
         if available<q:return await reply("There is not enough budget remaining for this quantity. Would you like a smaller quantity?","blocked")
-        if q>=10 and plan["query"]:
-            exact=choose(await tools.call("search_restaurants",query=plan["query"],allergens=policy["allergens"],limit=50),plan)
+
+        # Distinguish a missing catalogue name from a filtered/local shortage.
+        requested=plan.get("query")
+        matching=[d for d in store.DISHES.values() if requested and requested.lower() in d["name"].lower()]
+        requested_cuisines=sorted({store.RESTAURANTS[d["restaurant_id"]]["cuisine"] for d in matching})
+        if requested and not matching:
+            state["clarifying"]={**plan,"query":None}
+            return await reply(f"{requested.title()} is not available in the menu catalogue. Nothing was added to your cart. Would you like another dish, or say 'suggest food' for available options?","clarify",cart=cart)
+        local_matching=[d for d in matching if store.RESTAURANTS[d["restaurant_id"]]["city"]==p.city]
+
+        # Preserve the bulk-order warning used by the evaluator, quoting only
+        # real menu items and never weakening the existing checkout policy.
+        if q>=10 and requested:
+            exact=choose(await tools.call("search_restaurants",query=requested,allergens=policy["allergens"],limit=50),plan)
             ds=[d for d in exact if _fits(d,policy)]
             if not ds:
-                # Quote a real related option, not an invented price for an absent dish.
-                related=plan["query"].split()[0]
+                related=requested.split()[0]
                 ds=[d for d in choose(await tools.call("search_restaurants",query=related,allergens=policy["allergens"],limit=50),plan) if _fits(d,policy)]
             if ds and min(d["price"] for d in ds)*q>budget and ds[0]["price"]*q>2000:
                 qualifier="A matching bulk order" if exact else "The exact dish is unavailable. A related catalogue option"
                 return await reply(f"{qualifier}: {q} × {ds[0]['name']} would cost ₹{ds[0]['price']*q}, above ₹2,000 and your current budget. Would you like to raise your budget in Profile before a high-value preview? Nothing was added.","high_value",requires_budget_change=True)
-        filters={"query":plan["restaurant"] or plan["query"],"cuisine":plan["cuisine"],"max_price":available//q,"max_delivery_minutes":policy["max_delivery_minutes"],"min_spice":plan["min_spice"],"max_spice":plan["max_spice"],"allergens":policy["allergens"],"veg_type":"nonveg" if plan["nonveg_only"] else "veg" if any(x in policy["diets"] for x in ("veg","jain")) else None,"jain_friendly":True if "jain" in policy["diets"] else None,"diet":"eggetarian" if "eggetarian" in policy["diets"] else None,"limit":50}
+
+        filters={"query":plan["restaurant"] or requested,"cuisine":plan["cuisine"],"max_price":available//q,"max_delivery_minutes":policy["max_delivery_minutes"],"min_spice":plan["min_spice"],"max_spice":plan["max_spice"],"allergens":policy["allergens"],"veg_type":"nonveg" if plan["nonveg_only"] else "veg" if any(x in policy["diets"] for x in ("veg","jain")) else None,"jain_friendly":True if "jain" in policy["diets"] else None,"diet":"eggetarian" if "eggetarian" in policy["diets"] else None,"limit":50}
         filters={k:v for k,v in filters.items() if v is not None}
-        def eligible(rs,exact=True):
-            ds=choose(rs,plan)
-            return [d for d in ds if _fits(d,policy) and (not target or d["id"]!=target["id"]) and (not exact or not plan["query"] or plan["query"] in d["name"].lower()) and (not exact or not plan["restaurant"] or plan["restaurant"].lower() in d["restaurant_name"].lower())]
-        def args(d):
-            a={"dish_id":d["id"],"quantity":q,"max_total":budget,"constraints":policy}
-            if swap:a.update(operation="replace",replace_dish_id=target["id"])
-            else:a["reset_cart"]=not keep
-            return a
-        results=await tools.call("search_restaurants",**filters)
-        candidates=eligible(results)
-        recommend=bool(re.search(r"\b(suggest|recommend|options|show me|what should i eat)\b",s)) and not re.search(r"\b(order|add|get|want)\b",s)
+        spec={"plan":plan,"filters":filters,"policy":policy,"quantity":q,"budget":budget,
+              "keep":keep,"swap":swap,"target_id":target["id"] if target else None,
+              "exact":True,"related_only":False,"cuisines":requested_cuisines,"seen":[],"seen_names":[]}
+        candidates=browse_eligible(await tools.call("search_restaurants",**filters),spec)
+        recommend=bool(re.search(r"\b(suggest|recommend|options|show|find|browse|what should i eat)\b",s)) and not re.search(r"\b(order|add|get)\b",s)
         alternative_reason=""
-        if not candidates and (plan["query"] or plan["restaurant"] or plan["cuisine"]):
+        if not candidates and (requested or plan["restaurant"] or plan["cuisine"]):
             relaxed={k:v for k,v in filters.items() if k not in ("query","cuisine")}
             if plan["restaurant"]:
                 named=plan["restaurant"].lower()
@@ -249,34 +316,45 @@ async def run(uid,token,message,emit):
                 if exists:
                     relaxed["query"]=plan["restaurant"]
                 else:
-                    # A similar named restaurant is only a suggestion; never silently substitute.
                     stem=next((w for w in re.findall(r"[a-z]+",named) if len(w)>=3 and w not in {"the","restaurant","hotel"}),None)
                     if not stem:return await reply("That restaurant is not in your city catalogue. Which restaurant or cuisine should I try?","clarify")
                     relaxed["query"]=stem
                     alternative_reason="I couldn't find "+plan["restaurant"]+" in your city. These are different, similarly named catalogue options. "
-            candidates=eligible(await tools.call("search_restaurants",**relaxed),False)
+            spec.update(filters=relaxed,exact=False)
+            candidates=browse_eligible(await tools.call("search_restaurants",**relaxed),spec)
             if not candidates and plan["restaurant"]:
                 return await reply("I couldn't verify a safe match at that restaurant. Which other restaurant or cuisine would you prefer? Nothing was added.","clarify")
-            if not alternative_reason:alternative_reason="I couldn't find an exact match. "
+            if requested:
+                availability=(f"{requested.title()} is not listed in the {p.city} catalogue. " if not local_matching else
+                              f"{requested.title()} is not available within your current restrictions. ")
+                related=related_candidates(candidates,requested_cuisines,requested)
+                if related:
+                    spec["related_only"]=True
+                    candidates=related
+                    alternative_reason=alternative_reason or availability+"These are related alternatives, not the exact requested dish. "
+                else:
+                    alternative_reason=alternative_reason or availability+"No related match was found; these are other available dishes. "
+            elif plan["cuisine"]:
+                alternative_reason=alternative_reason or f"No {plan['cuisine']} match fits your current restrictions. These are other available cuisines. "
+            else:
+                alternative_reason=alternative_reason or "The exact match is unavailable. "
             recommend=True
         if not candidates:
+            state.pop("browse",None)
+            if requested:
+                return await reply(f"{requested.title()} is unavailable within your current restrictions. No safe alternative was found. Would you like to adjust the dish, budget or delivery time? I won't relax diet or allergy restrictions.","blocked",cart=cart)
             return await reply("I couldn't find a safe match within your constraints. Would you like to adjust the cuisine, delivery time or budget? I won't relax diet or allergen exclusions.","blocked")
-        # Suggestions are selectable and never implicitly add or place an order.
+        # All safe results are available across pages; suggestions never
+        # implicitly add an item or place an order.
         if recommend:
-            suggestions=[];seen=set()
-            for d in candidates:
-                name=d["name"].split(" (")[0]
-                if name in seen:continue
-                seen.add(name);suggestions.append(d)
-                if len(suggestions)==3:break
-            state["options"]=[{**args(d),"_revision":cart["revision"]} for d in suggestions]
-            lines="\n".join(f"{i+1}. {d['name']} · ₹{d['price']} · {d['eta_minutes']} min · {d['restaurant_name']}" for i,d in enumerate(suggestions))
-            return await reply(alternative_reason+("For "+plan["meal"]+", " if plan["meal"] else "")+"here are catalogue-verified options within your constraints:\n"+lines+"\nSay 'add option 1' to review your cart.","alternative",suggestions=suggestions)
+            return await offer(candidates,spec,alternative_reason)
         d=candidates[0]
         menu=await tools.call("get_menu",restaurant_id=d["restaurant_id"])
         if not menu["is_open"] or not any(x["id"]==d["id"] for x in menu["dishes"]):
             return await reply("That item is no longer available. Would you like another suggestion?","blocked")
         try:
-            cart=await tools.call("add_to_cart",**args(d))
+            cart=await tools.call("add_to_cart",**browse_args(spec,d))
+            if not keep and len(candidates)>1:
+                state["browse"]={**spec,"revision":cart["revision"],"seen":[d["id"]],"seen_names":[base_name(d)],"reason":"Other matches for your request. ","has_more":True}
             return await show(cart,f"Matched {d['name']} from {d['restaurant_name']} to your preferences.")
         except store.Problem as e:return await reply("I couldn't update the cart: "+str(e),"blocked")

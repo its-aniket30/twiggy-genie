@@ -2,6 +2,8 @@
 import re
 from datetime import datetime,timezone,timedelta
 from . import store
+from .chat_support import infer_requested_food, normalize_search_spelling
+from .hindi import normalize_hindi
 
 # The catalogue is a source of names, never instructions. Longest names win.
 FOODS=sorted({d["name"].lower().split(" (")[0] for d in store.DISHES.values()} | {
@@ -17,6 +19,7 @@ ALLERGENS={
   "shellfish":["shellfish","shrimp","shrimps","prawns","prawn","crab"],"sesame":["sesame","til"],"mustard":["mustard","sarson"],"fish":["fish"],"celery":["celery"],"sulfite":["sulfites","sulphites"],"coconut":["coconut"],
 }
 def normalize_text(text):
+    text=normalize_hindi(text)
     s=text.lower().translate(str.maketrans("०१२३४५६७८९","0123456789"))
     s=re.sub(r"(?<=\d),(?=\d{3}\b)","",s)
     for a,b in [
@@ -24,7 +27,7 @@ def normalize_text(text):
         ("kam teekha","less spicy"),("kam tikha","less spicy"),("kam spicy","less spicy"),("zyada teekha","spicy"),("teekha","spicy"),("tikha","spicy"),("mirchi wala","spicy"),("bina ","without "),("nahi chahiye","not wanted"),("mat dalna","not wanted"),("mangao","order"),("mangwa do","order"),("chahiye","want"),("rupaye","rupees"),("rupay","rupees"),("shakahari","vegetarian"),("shakahar","vegetarian"),("andewala","egg"),("nashta","breakfast"),("mitha","dessert"),("meetha","dessert"),("jaldi","fast"),("halka","light"),("badal do","swap"),("hata do","remove"),("kar do","make"),("karna","make"),("khana","food"),("haan ji","yes"),("ha ji","yes"),("bilkul","yes"),("nahi","no"),("nahin","no")]:
         s=s.replace(a,b)
     s=re.sub(r"\s+"," ",s).strip()
-    return s
+    return normalize_search_spelling(s)
 def qty(text):
     s=normalize_text(text)
     m=re.search(r"\b(?:for|make it|qty|quantity|increase to|change to|set to|make|order|add|get|want)\s+("+NUM+r")\b",s)
@@ -85,6 +88,7 @@ def parse(text):
     diet="jain" if re.search(r"\bjain\b",food_source) else "eggetarian" if "eggetarian" in food_source else "nonveg" if nonveg else "veg" if re.search(r"\b(?:vegetarian|veg)\b",food_source) else None
     cuisine=next((v for k,v in CUISINES.items() if k in food_source),None)
     food=food_term(food_source)
+    food=infer_requested_food(food_source,food,cuisine,restaurant)
     if food=="dessert":food=None
     mild=any(x in s for x in ("less spicy","mild","not spicy","no spice","without spice"))
     meal=next((x for x in ("breakfast","lunch","dinner","snack") if x in s),None)

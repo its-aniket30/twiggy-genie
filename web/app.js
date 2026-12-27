@@ -110,11 +110,50 @@ function renderCart(c){cart=c;const items=c.items||[];$("#count").textContent=it
 }
 function bubble(type,text){$("#welcome").classList.add("hidden");let row=document.createElement("div");row.className="bubble-row "+type;if(type!=="user"){const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="✳";row.append(avatar)}let b=document.createElement("div");b.className="bubble";b.textContent=text;row.append(b);$("#messages").append(row);scroll();return b}
 function scroll(){$("#messages").scrollTop=$("#messages").scrollHeight}
-function actionButtons(kind,requiresBudgetChange=false,suggestions=[]){const row=document.createElement("div");row.className="actions";let opts=kind==="preview"?[["Confirm order","yes"],["Not now","no"]]:kind==="high_value"?(requiresBudgetChange?[["Review budget","profile"]]:[["Confirm high-value purchase","yes"],["Not now","no"]]):kind==="alternative"?suggestions.map((d,i)=>["Add option "+(i+1),"add option "+(i+1)]):[];for(const [label,val] of opts){let b=document.createElement("button");b.textContent=label;b.onclick=()=>{if(busy){toast("Genie is finishing the preview. Try again in a moment.");return}row.remove();if(val==="profile")tab("profile");else send(val)};row.append(b)}if(opts.length)$("#messages").append(row);scroll()}
+function actionButtons(kind,requiresBudgetChange=false,suggestions=[],hasMore=false){const row=document.createElement("div");row.className="actions";let opts=kind==="preview"?[["Confirm order","yes"],["Not now","no"]]:kind==="high_value"?(requiresBudgetChange?[["Review budget","profile"]]:[["Confirm high-value purchase","yes"],["Not now","no"]]):kind==="alternative"?suggestions.map((d,i)=>["Add option "+(i+1),"add option "+(i+1)]):[];if(hasMore)opts.push(["More options","more options"]);for(const [label,val] of opts){let b=document.createElement("button");b.textContent=label;if(val==="more options")b.className="more-options";b.onclick=()=>{if(busy){toast("Genie is finishing the preview. Try again in a moment.");return}row.remove();if(val==="profile")tab("profile");else send(val)};row.append(b)}if(opts.length)$("#messages").append(row);scroll()}
 async function stream(path,opts,callback){const response=await fetch(path,opts);if(!response.ok)throw new Error("Request failed ("+response.status+")");const reader=response.body.getReader();const decoder=new TextDecoder();let buffer="";while(true){let {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let idx;while((idx=buffer.indexOf("\n\n"))>=0){let block=buffer.slice(0,idx);buffer=buffer.slice(idx+2);let kind=block.match(/^event: (.*)$/m)?.[1];let raw=block.match(/^data: (.*)$/m)?.[1];if(kind&&raw)callback(kind,JSON.parse(raw))}}}
 function renderTrace(d){let el;if(d.status==="running"){if($("#trace").querySelector(".muted"))$("#trace").innerHTML="";el=document.createElement("div");el.className="trace running";el.dataset.name=d.name;el.innerHTML="<b>"+esc(d.name)+"</b><small>Running…</small>";$("#trace").prepend(el)}else{el=[...$("#trace").children].find(e=>e.dataset.name===d.name&&e.classList.contains("running"));if(!el){el=document.createElement("div");$("#trace").prepend(el)}el.className="trace "+d.status;el.innerHTML="<b>"+esc(d.name)+" <span class='status'>"+esc(d.status)+"</span></b><small>"+esc(d.summary)+(d.ms?" · "+d.ms+"ms":"")+"</small>"}while($("#trace").children.length>12)$("#trace").lastElementChild.remove()}
-async function send(text){text=text.trim();if(!text||busy)return;if(!token){openAuth(text);return}busy=true;$("#send").disabled=true;$("#message").value="";$$(".actions").forEach(x=>x.remove());bubble("user",text);let b=bubble("assistant","Checking your request…");let first=true;
- try{await stream("/api/chat",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:text})},(kind,d)=>{if(kind==="tool")renderTrace(d);if(kind==="cart")renderCart(d);if(kind==="delta"){if(first){b.textContent="";first=false}b.textContent+=d.text;scroll()}if(kind==="error")b.textContent=d.text;if(kind==="result"){b.textContent=d.text;actionButtons(d.kind,d.requires_budget_change,d.suggestions||[]);if(d.cart)renderCart(d.cart);if(d.order)watchOrder(d.order);if($("#speak").checked&&window.speechSynthesis){let u=new SpeechSynthesisUtterance(d.text);u.lang=$("#voice-lang").value;speechSynthesis.cancel();speechSynthesis.speak(u)}}if(kind==="order")watchOrder(d)});renderCart(await api("/api/cart"))}catch(e){b.textContent=e.message;toast("Request interrupted. Review cart before retrying.")}finally{busy=false;$("#send").disabled=false;scroll()}}
+function thinkingIndicator(){
+  const row=document.createElement("div");row.className="thinking-row";
+  row.setAttribute("role","status");row.setAttribute("aria-live","polite");
+  const spinner=document.createElement("span");spinner.className="thinking-spinner";spinner.setAttribute("aria-hidden","true");
+  const status=document.createElement("span");status.textContent="Searching the menu";
+  row.append(spinner,status);$("#messages").append(row);scroll();
+  return {row,status};
+}
+async function send(text){
+  text=text.trim();if(!text||busy)return;if(!token){openAuth(text);return}
+  busy=true;$("#send").disabled=true;$("#send").classList.add("is-working");$("#message").value="";
+  $$(".actions").forEach(x=>x.remove());bubble("user",text);
+  const loading=thinkingIndicator();let b=null;let received=false;
+  const ensureBubble=()=>{loading.row.remove();if(!b)b=bubble("assistant","");return b};
+  const stages={view_cart:"Reviewing your cart",search_restaurants:"Searching available dishes",get_menu:"Checking the restaurant menu",add_to_cart:"Updating your cart",preview_order:"Preparing your order preview",place_order:"Confirming your order",track_order:"Checking order status",cancel_order:"Cancelling your order"};
+  try{
+    await stream("/api/chat",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:text})},(kind,d)=>{
+      if(kind==="tool"){
+        renderTrace(d);
+        if(d.status==="running"&&stages[d.name])loading.status.textContent=stages[d.name];
+      }
+      if(kind==="cart")renderCart(d);
+      if(kind==="delta"){ensureBubble().textContent+=d.text;scroll()}
+      if(kind==="error"){ensureBubble().textContent=d.text;received=true}
+      if(kind==="result"){
+        ensureBubble().textContent=d.text;received=true;
+        actionButtons(d.kind,d.requires_budget_change,d.suggestions||[],d.has_more===true);
+        if(d.cart)renderCart(d.cart);if(d.order)watchOrder(d.order);
+        if($("#speak").checked&&window.speechSynthesis){let u=new SpeechSynthesisUtterance(d.text);u.lang=$("#voice-lang").value;speechSynthesis.cancel();speechSynthesis.speak(u)}
+      }
+      if(kind==="order")watchOrder(d);
+    });
+    if(!received)throw new Error("No complete response received. Please check your cart before trying again.");
+    try{renderCart(await api("/api/cart"))}catch(e){toast("Could not refresh the cart. Please review it before ordering.")}
+  }catch(e){
+    if(!received)ensureBubble().textContent=e.message;
+    toast("Request interrupted. Review cart before retrying.");
+  }finally{
+    loading.row.remove();busy=false;$("#send").disabled=false;$("#send").classList.remove("is-working");scroll();
+  }
+}
 $("#send").onclick=()=>send($("#message").value);$("#message").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(e.target.value)}};$$("[data-prompt]").forEach(b=>b.onclick=()=>send(b.dataset.prompt));
 $("#voice").onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast("Speech recognition is unavailable in this browser.");const sr=new SR();sr.lang=$("#voice-lang").value;sr.interimResults=false;sr.onresult=e=>{$("#message").value=e.results[0][0].transcript};sr.onerror=()=>toast("Couldn't start voice input.");try{sr.start();toast("Listening…")}catch(e){toast("Microphone could not start.")}};
 const stages=["PLACED","ACCEPTED","PREPARING","OUT_FOR_DELIVERY","DELIVERED"];

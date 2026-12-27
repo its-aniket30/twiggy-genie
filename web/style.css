@@ -17,3 +17,11 @@
 .voice-controls{display:flex;align-items:center;gap:10px}.voice-controls label{margin:0;display:flex;align-items:center;gap:5px}.voice-controls select{width:auto;padding:3px;font-size:11px;margin:0}
 button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:825px){.mobile-account{display:inline-block;font-size:11px;padding:6px 8px}.sidebar{overflow-y:auto}.composer-caption{display:flex;flex-wrap:wrap}.composer-caption>span{display:none}.group-line{flex-wrap:wrap}.group-line .secondary{font-size:11px;padding:8px}}
+
+/* Chat processing indicator — deliberately separate from assistant messages. */
+.thinking-row{display:flex;align-items:center;gap:10px;padding:11px 0 16px 43px;color:var(--green);font-size:13px;font-weight:650;min-height:34px}
+.thinking-spinner{width:17px;height:17px;flex:0 0 17px;border:2px solid #dce9e1;border-top-color:var(--green);border-radius:50%;animation:twiggy-spin .75s linear infinite}
+@keyframes twiggy-spin{to{transform:rotate(360deg)}}
+.composer #send.is-working{opacity:.55;cursor:wait}
+.actions .more-options{color:var(--green);background:#eef4eb;border:1px solid #d5e4d6}
+@media(prefers-reduced-motion:reduce){.thinking-spinner{animation:none;border-color:var(--green);border-right-color:transparent}}
